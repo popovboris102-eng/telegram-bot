@@ -1,1 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>С ходу - Тренажер речи</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #1c1e21;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        h1 { font-size: 24px; margin-bottom: 10px; }
+        .timer {
+            font-size: 48px;
+            font-weight: bold;
+            color: #007aff;
+            margin: 20px 0;
+        }
+        .btn {
+            background-color: #007aff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+        .btn:active { background-color: #005bb5; }
+        .btn-secondary { background-color: #e4e6eb; color: #1c1e21; }
+        .hidden { display: none; }
+        .topic-card {
+            background: #f7f8fa;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-weight: 500;
+        }
+        .agreement { font-size: 12px; color: #666; margin-top: 20px; }
+        .mode-selector { display: flex; gap: 10px; margin-bottom: 20px; }
+        .mode-btn { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #007aff; background: white; color: #007aff; cursor: pointer; }
+        .mode-btn.active { background: #007aff; color: white; }
+    </style>
+</head>
+<body>
 
+    <div class="container">
+        <!-- Экран 1: Соглашение -->
+        <div id="screen-agreement">
+            <h1>С ходу</h1>
+            <p>Тренировка речи без подготовки.</p>
+            <p class="agreement">Нажимая "Принять", вы соглашаетесь с условиями использования и подтверждаете, что мы не несем ответственности за результаты.</p>
+            <button class="btn" onclick="acceptAgreement()">Принять и начать</button>
+        </div>
+
+        <!-- Экран 2: Выбор режима -->
+        <div id="screen-mode" class="hidden">
+            <h1>Выбери режим</h1>
+            <div class="mode-selector">
+                <button class="mode-btn active" onclick="setMode(1, this)">1 минута (100 слов)</button>
+                <button class="mode-btn" onclick="setMode(10, this)">10 минут (1000 слов)</button>
+            </div>
+            <div class="topic-card" id="topic-display">Нажми "Крутить", чтобы получить тему</div>
+            <button class="btn btn-secondary" onclick="spinTopic()">🎲 Крутить тему</button>
+            <button class="btn" onclick="startTimer()" id="start-btn" disabled>Начать рассказ</button>
+        </div>
+
+        <!-- Экран 3: Таймер -->
+        <div id="screen-timer" class="hidden">
+            <h1>Говори!</h1>
+            <div class="timer" id="timer-display">00:00</div>
+            <button class="btn" onclick="stopTimer()" style="background: #ff3b30;">Остановить</button>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Развернуть на весь экран
+
+        let selectedMode = 1; // 1 или 10 минут
+        let timerInterval;
+        let secondsLeft = 0;
+        let isRunning = false;
+
+        const topics = [
+            "Любимый отрывок из фильма",
+            "Смешная история из жизни",
+            "О чем бы вы рассказали инопланетянам",
+            "Ваш идеальный день",
+            "Книга, которая изменила вас"
+        ];
+
+        function acceptAgreement() {
+            document.getElementById('screen-agreement').classList.add('hidden');
+            document.getElementById('screen-mode').classList.remove('hidden');
+        }
+
+        function setMode(minutes, btn) {
+            selectedMode = minutes;
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('start-btn').disabled = true;
+            document.getElementById('topic-display').innerText = "Нажми 'Крутить', чтобы получить тему";
+        }
+
+        function spinTopic() {
+            const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+            document.getElementById('topic-display').innerText = randomTopic;
+            document.getElementById('start-btn').disabled = false;
+        }
+
+        function startTimer() {
+            document.getElementById('screen-mode').classList.add('hidden');
+            document.getElementById('screen-timer').classList.remove('hidden');
+            
+            secondsLeft = selectedMode * 60;
+            updateTimerDisplay();
+            isRunning = true;
+
+            timerInterval = setInterval(() => {
+                secondsLeft--;
+                updateTimerDisplay();
+                if (secondsLeft <= 0) {
+                    stopTimer();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(secondsLeft / 60).toString().padStart(2, '0');
+            const s = (secondsLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').innerText = `${m}:${s}`;
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            
+            // Отправка данных в бота
+            const wordsSpent = selectedMode * 100;
+            const data = `action=complete;minutes=${selectedMode};words=${wordsSpent}`;
+            
+            tg.sendData(data); // Отправляем данные в Telegram
+            tg.close(); // Закрываем WebApp
+        }
+    </script>
+</body>
+</html>
