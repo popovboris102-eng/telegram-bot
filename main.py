@@ -12,8 +12,8 @@ from dotenv import load_dotenv
 
 # Загрузка переменных окружения
 load_dotenv()
-BOT_TOKEN = os.getenv("9151678160:AAG8Jj_ZKIj1hOTBVQ4wh3CaFJT61_jdm8Q")
-ADMIN_ID = int(os.getenv("8355753325", "0")) # Если ADMIN_ID не указан, будет 0
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+ADMIN_ID = int(os.getenv("ADMIN_ID", "0")) # Если ADMIN_ID не указан, будет 0
 
 # НАСТРОЙКА ПРОКСИ ДЛЯ PYTHONANYWHERE (Бесплатный тариф)
 # Если ты запускаешь бота на своем ПК, можешь закомментировать эти 2 строки ниже
